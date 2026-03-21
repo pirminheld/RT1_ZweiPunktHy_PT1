@@ -357,7 +357,26 @@
     svg.appendChild(make('line', {x1:bx, y1:syTop(xUpper), x2:bx, y2:syTop(xLower), stroke:'#111', 'stroke-width':2.5}));
     svg.appendChild(make('polygon', {points:`${p(bx,syTop(xUpper))} ${p(bx-7,syTop(xUpper)+16)} ${p(bx+7,syTop(xUpper)+16)}`, fill:'#111'}));
     svg.appendChild(make('polygon', {points:`${p(bx,syTop(xLower))} ${p(bx-7,syTop(xLower)-16)} ${p(bx+7,syTop(xLower)-16)}`, fill:'#111'}));
-    svg.appendChild(make('text', {x:bx+16, y:(syTop(xUpper)+syTop(xLower))/2+8, 'font-size':28}, 'pₓ'));
+    //svg.appendChild(make('text', {x:bx+16, y:(syTop(xUpper)+syTop(xLower))/2+8, 'font-size':28}, 'x\u2091'));
+	const text = make('text', {
+  x: bx + 16,
+  y: (syTop(xUpper) + syTop(xLower)) / 2 + 8,
+  'font-size': 28
+});
+
+// "x"
+const t1 = make('tspan', {}, 'x');
+
+// "_d" als tiefgestellt
+const t2 = make('tspan', {
+  'baseline-shift': 'sub',
+  'font-size': 18
+}, 'd');
+
+text.appendChild(t1);
+text.appendChild(t2);
+
+svg.appendChild(text);
 
     // Ts marker on top axis (only one)
     const xTs = sx(tau);
@@ -366,6 +385,7 @@
     svg.appendChild(make('polygon', {points:`${p(sx(0),yTsBase)} ${p(sx(0)+14,yTsBase-6)} ${p(sx(0)+14,yTsBase+6)}`, fill:'#111'}));
     svg.appendChild(make('polygon', {points:`${p(xTs,yTsBase)} ${p(xTs-14,yTsBase-6)} ${p(xTs-14,yTsBase+6)}`, fill:'#111'}));
     svg.appendChild(make('text', {x:(sx(0)+xTs)/2-10, y:yTsBase-10, 'font-size':28}, 'Tₛ'));
+	
 
     // bottom labels
     svg.appendChild(make('text', {x:sx(0)-38, y:syBot(1)-28, 'font-size':28}, 'y'));
