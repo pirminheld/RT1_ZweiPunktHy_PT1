@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zweipunktregler mit Hysterese – PT1-Strecke</title>
+  <style>
+    :root{
+      --bg:#f2f2f2;
+      --axis:#111;
+      --grid:#9a9a9a55;
+      --red:#c61a3a;
+      --green:#0f9d58;
+      --black:#111;
+      --label:#111;
+      --dash:#444;
+      --boxRed:#c61a3a;
+      --boxGreen:#119b55;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color:#111;
+    }
+    .wrap{
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 28px;
+    }
+    h1{
+      margin:0;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .topbar{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:24px;
+      margin: 0 0 16px 0;
+    }
+    .titleblock{
+      flex:1;
+      min-width: 300px;
+    }
+    .branding{
+      display:flex;
+      align-items:flex-start;
+      gap:14px;
+      flex-shrink:0;
+    }
+    .branding img{
+      display:block;
+      object-fit:contain;
+      background:#fff;
+      border:1px solid #d2d2d2;
+      border-radius:8px;
+      padding:6px;
+    }
+    .branding .qr{
+      width:90px;
+      height:90px;
+    }
+    .branding .logo{
+      width:150px;
+      height:90px;
+    }
+    .controls{
+      display:flex;
+      flex-wrap:wrap;
+      gap:18px 28px;
+      align-items:flex-end;
+      background:#fff;
+      border:1px solid #d2d2d2;
+      border-radius:12px;
+      padding:14px 18px;
+      margin-bottom:18px;
+    }
+    .control{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width:180px;
+    }
+    .control label{
+      font-size:15px;
+      font-weight:700;
+    }
+    .control input{
+      width:100%;
+      padding:8px 10px;
+      font-size:16px;
+    }
+    .legendRow{
+      display:flex;
+      justify-content:center;
+      gap:42px;
+      margin: 6px 0 12px;
+    }
+    .tag{
+      min-width:230px;
+      text-align:center;
+      color:#fff;
+      padding:14px 16px;
+      font-size:24px;
+      border-radius:2px;
+      letter-spacing:.3px;
+    }
+    .tag.red{background:var(--boxRed)}
+    .tag.green{background:var(--boxGreen)}
+
+    .panel{
+      background:#fff;
+      border:1px solid #d7d7d7;
+      border-radius:12px;
+      padding:14px;
+    }
+    svg{
+      width:100%;
+      height:auto;
+      display:block;
+      background:var(--bg);
+      border-radius:8px;
+    }
+    .footer{
+      margin-top:14px;
+      font-size:15px;
+      color:#333;
+    }
+    .footer a{
+      color:#0b57d0;
+      text-decoration:none;
+    }
+    .footer a:hover{
+      text-decoration:underline;
+    }
+    .small{
+      font-size:14px;
+      color:#444;
+    }
+    button{
+      padding:10px 14px;
+      font-size:15px;
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="titleblock">
+        <h1>Zweipunktregler mit Hysterese an einer PT1-Strecke</h1>
+      </div>
+      <div class="branding">
+        <img class="qr" src="QRCode.png" alt="QR-Code">
+        <img class="logo" src="FTS_logo.png" alt="FTS Logo">
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control">
+        <label for="w">Sollwert x̄ in %</label>
+        <input id="w" type="number" value="60" step="1">
+      </div>
+      <div class="control">
+        <label for="h">Hysterese-Breite in %</label>
+        <input id="h" type="number" value="20" step="1">
+      </div>
+      <div class="control">
+        <label for="tau">Zeitkonstante T<sub>s</sub></label>
+        <input id="tau" type="number" value="1.2" step="0.1">
+      </div>
+      <div class="control">
+        <label for="tmax">Darstellungszeit</label>
+        <input id="tmax" type="number" value="10" step="0.5">
+      </div>
+      <div class="control">
+        <label for="dt">Simulationsschritt</label>
+        <input id="dt" type="number" value="0.01" step="0.01">
+      </div>
+      <div class="control">
+        <button id="resetBtn">Standardwerte</button>
+      </div>
+    </div>
+
+    <div class="legendRow">
+      <div class="tag red">1: PT1 / x(t)</div>
+      <div class="tag green">Stellgröße / y(t)</div>
+    </div>
+
+    <div class="panel">
+      <svg id="chart" viewBox="-40 -40 1380 940" aria-label="Diagramm Zweipunktregler mit Hysterese"></svg>
+    </div>
+
+    <div class="footer">
+      <div><strong>Interpretation:</strong> Bei <span id="xUpperTxt">70</span>% schaltet der Regler AUS, bei <span id="xLowerTxt">50</span>% wieder EIN.</div>
+      <div class="small">T<sub>s</sub> kennzeichnet nur die Zeitkonstante der PT1-Strecke. Die Schaltzeitpunkte ergeben sich aus Hysterese und Streckendynamik.</div>
+      <div class="small" style="margin-top:8px;"><a href="impressum.html">Impressum</a></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const svg = document.getElementById('chart');
+  const inputs = {
+    w: document.getElementById('w'),
+    h: document.getElementById('h'),
+    tau: document.getElementById('tau'),
+    tmax: document.getElementById('tmax'),
+    dt: document.getElementById('dt')
+  };
+  const xUpperTxt = document.getElementById('xUpperTxt');
+  const xLowerTxt = document.getElementById('xLowerTxt');
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    inputs.w.value = 60;
+    inputs.h.value = 20;
+    inputs.tau.value = 1.2;
+    inputs.tmax.value = 10;
+    inputs.dt.value = 0.01;
+    draw();
+  });
+  Object.values(inputs).forEach(el => el.addEventListener('input', draw));
+
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  function simulate(w, h, tau, tmax, dt){
+    const xUpper = clamp(w + h/2, 0, 100);
+    const xLower = clamp(w - h/2, 0, 100);
+    const targetOn = 100;
+    const targetOff = 0;
+
+    const t = [];
+    const xControlled = [];
+    const yCtrl = [];
+    const xBlack = [];
+
+    let x = 0;
+    let y = 1;
+    let xb = 0;
+
+    for(let time=0; time<=tmax+1e-12; time+=dt){
+      t.push(time);
+
+      // ideal PT1 if permanently on
+      xb += ((targetOn - xb)/tau) * dt;
+      xBlack.push(xb);
+
+      // hysteresis switching
+      if (x >= xUpper) y = 0;
+      else if (x <= xLower) y = 1;
+
+      const target = y ? targetOn : targetOff;
+      x += ((target - x)/tau) * dt;
+
+      xControlled.push(x);
+      yCtrl.push(y);
+    }
+
+    return {t, xControlled, yCtrl, xBlack, xUpper, xLower};
+  }
+
+  function p(x, y){ return `${x.toFixed(2)},${y.toFixed(2)}`; }
+
+  function pathFromData(xs, ys, sx, sy){
+    let d = '';
+    for(let i=0;i<xs.length;i++){
+      const X = sx(xs[i]);
+      const Y = sy(ys[i]);
+      d += (i===0 ? 'M' : 'L') + X.toFixed(2) + ',' + Y.toFixed(2) + ' ';
+    }
+    return d;
+  }
+
+  function make(tag, attrs={}, text=''){
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for(const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if(text) el.textContent = text;
+    return el;
+  }
+
+  function draw(){
+    const w = clamp(parseFloat(inputs.w.value)||60, 0, 100);
+    const h = clamp(parseFloat(inputs.h.value)||20, 0, 100);
+    const tau = Math.max(0.05, parseFloat(inputs.tau.value)||1.2);
+    const tmax = Math.max(2, parseFloat(inputs.tmax.value)||10);
+    const dt = Math.max(0.001, parseFloat(inputs.dt.value)||0.01);
+
+    const sim = simulate(w, h, tau, tmax, dt);
+    const {t, xControlled, yCtrl, xBlack, xUpper, xLower} = sim;
+
+    xUpperTxt.textContent = xUpper.toFixed(0);
+    xLowerTxt.textContent = xLower.toFixed(0);
+
+    svg.innerHTML = '';
+
+    const W = 1300, H = 860;
+    const margin = {left: 170, right: 70, top: 80, bottom: 45};
+    const gap = 70;
+    const topH = 470;
+    const botH = 170;
+    const plotW = W - margin.left - margin.right;
+    const topY0 = margin.top;
+    const botY0 = margin.top + topH + gap;
+
+    const sx = tval => margin.left + (tval / tmax) * plotW;
+    const syTop = xval => topY0 + topH - (xval/100) * topH;
+    const syBot = yval => botY0 + botH - yval * botH;
+
+    // background
+    svg.appendChild(make('rect', {x:0, y:0, width:W, height:H, fill:'#f2f2f2'}));
+
+    // dashed thresholds and beharrungswert
+    const dash = '14 10';
+    svg.appendChild(make('line', {
+      x1: sx(0), y1: syTop(100), x2: sx(tmax), y2: syTop(100),
+      stroke:'#333', 'stroke-width':2.2, 'stroke-dasharray':dash
+    }));
+    svg.appendChild(make('line', {
+      x1: sx(0), y1: syTop(xUpper), x2: sx(tmax), y2: syTop(xUpper),
+      stroke:'#333', 'stroke-width':2, 'stroke-dasharray':dash
+    }));
+    svg.appendChild(make('line', {
+      x1: sx(0), y1: syTop(xLower), x2: sx(tmax), y2: syTop(xLower),
+      stroke:'#333', 'stroke-width':2, 'stroke-dasharray':dash
+    }));
+
+    // axes top
+    svg.appendChild(make('line', {x1:sx(0), y1:syTop(0), x2:sx(tmax)+20, y2:syTop(0), stroke:'#111', 'stroke-width':3}));
+    svg.appendChild(make('polygon', {points:`${p(sx(tmax)+20,syTop(0))} ${p(sx(tmax)-5,syTop(0)-8)} ${p(sx(tmax)-5,syTop(0)+8)}`, fill:'#111'}));
+    svg.appendChild(make('line', {x1:sx(0), y1:syTop(0)+10, x2:sx(0), y2:syTop(100)-20, stroke:'#111', 'stroke-width':3}));
+    svg.appendChild(make('polygon', {points:`${p(sx(0),syTop(100)-20)} ${p(sx(0)-8,syTop(100)-5)} ${p(sx(0)+8,syTop(100)-5)}`, fill:'#111'}));
+
+    // axes bottom
+    svg.appendChild(make('line', {x1:sx(0), y1:syBot(0), x2:sx(tmax)+20, y2:syBot(0), stroke:'#111', 'stroke-width':3}));
+    svg.appendChild(make('polygon', {points:`${p(sx(tmax)+20,syBot(0))} ${p(sx(tmax)-5,syBot(0)-8)} ${p(sx(tmax)-5,syBot(0)+8)}`, fill:'#111'}));
+    svg.appendChild(make('line', {x1:sx(0), y1:syBot(0)+10, x2:sx(0), y2:syBot(1)-20, stroke:'#111', 'stroke-width':3}));
+    svg.appendChild(make('polygon', {points:`${p(sx(0),syBot(1)-20)} ${p(sx(0)-8,syBot(1)-5)} ${p(sx(0)+8,syBot(1)-5)}`, fill:'#111'}));
+
+    // labels top axis
+    svg.appendChild(make('text', {x:sx(0)-18, y:syTop(0)+8, 'font-size':28, fill:'#111'}, '0'));
+    svg.appendChild(make('text', {x:sx(0)-40, y:syTop(100)-60, 'font-size':28, fill:'#111'}, 'x'));
+    svg.appendChild(make('text', {x:sx(tmax)+28, y:syTop(0)+8, 'font-size':28, fill:'#111'}, 't'));
+
+    // threshold labels
+    svg.appendChild(make('text', {x:sx(0)-55, y:syTop(xUpper)+10, 'font-size':28}, 'x₀'));
+    svg.appendChild(make('text', {x:sx(0)-55, y:syTop(xLower)+10, 'font-size':28}, 'xᵤ'));
+    svg.appendChild(make('text', {x:sx(0)-75, y:syTop(100)+10, 'font-size':28}, '100'));
+
+    // annotation beharrungswert
+    svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-60, 'font-size':28}, 'Beharrungswert bei Ausfall'));
+    svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-20, 'font-size':28}, 'der Regeleinrichtung'));
+
+    // bracket p_x
+    const bx = sx(tmax*0.92);
+    svg.appendChild(make('line', {x1:bx, y1:syTop(xUpper), x2:bx, y2:syTop(xLower), stroke:'#111', 'stroke-width':2.5}));
+    svg.appendChild(make('polygon', {points:`${p(bx,syTop(xUpper))} ${p(bx-7,syTop(xUpper)+16)} ${p(bx+7,syTop(xUpper)+16)}`, fill:'#111'}));
+    svg.appendChild(make('polygon', {points:`${p(bx,syTop(xLower))} ${p(bx-7,syTop(xLower)-16)} ${p(bx+7,syTop(xLower)-16)}`, fill:'#111'}));
+    svg.appendChild(make('text', {x:bx+16, y:(syTop(xUpper)+syTop(xLower))/2+8, 'font-size':28}, 'pₓ'));
+
+    // Ts marker on top axis (only one)
+    const xTs = sx(tau);
+    const yTsBase = syTop(0) + 36;
+    svg.appendChild(make('line', {x1:sx(0), y1:yTsBase, x2:xTs, y2:yTsBase, stroke:'#111', 'stroke-width':2.5}));
+    svg.appendChild(make('polygon', {points:`${p(sx(0),yTsBase)} ${p(sx(0)+14,yTsBase-6)} ${p(sx(0)+14,yTsBase+6)}`, fill:'#111'}));
+    svg.appendChild(make('polygon', {points:`${p(xTs,yTsBase)} ${p(xTs-14,yTsBase-6)} ${p(xTs-14,yTsBase+6)}`, fill:'#111'}));
+    svg.appendChild(make('text', {x:(sx(0)+xTs)/2-10, y:yTsBase-10, 'font-size':28}, 'Tₛ'));
+
+    // bottom labels
+    svg.appendChild(make('text', {x:sx(0)-38, y:syBot(1)-28, 'font-size':28}, 'y'));
+    svg.appendChild(make('text', {x:sx(0)-28, y:syBot(0)+38, 'font-size':28}, '0'));
+    svg.appendChild(make('text', {x:sx(tmax)+28, y:syBot(0)+8, 'font-size':28}, 't'));
+    svg.appendChild(make('text', {x:sx(0)-165, y:syBot(1)+14, 'font-size':24}, 'EIN 100%'));
+    svg.appendChild(make('text', {x:sx(0)-163, y:syBot(0)-18, 'font-size':24}, 'AUS   0%'));
+    svg.appendChild(make('line', {
+      x1:sx(0), y1:syBot(0), x2:sx(tmax), y2:syBot(0),
+      stroke:'#333', 'stroke-width':1.8, 'stroke-dasharray':dash
+    }));
+
+    // switch lines at actual switching times
+    const switchTimes = [];
+    for(let i=1;i<t.length;i++){
+      if (yCtrl[i] !== yCtrl[i-1]){
+        switchTimes.push(t[i]);
+      }
+    }
+    switchTimes.forEach(tsw => {
+      svg.appendChild(make('line', {
+        x1:sx(tsw), y1:syTop(xUpper)+4, x2:sx(tsw), y2:syBot(0)-4,
+        stroke:'#444', 'stroke-width':1.5, 'stroke-dasharray':'10 10'
+      }));
+    });
+
+    // curves
+    svg.appendChild(make('path', {
+      d:pathFromData(t, xBlack, sx, syTop),
+      fill:'none', stroke:'#111', 'stroke-width':4
+    }));
+    svg.appendChild(make('path', {
+      d:pathFromData(t, xControlled, sx, syTop),
+      fill:'none', stroke:'#c61a3a', 'stroke-width':5
+    }));
+    svg.appendChild(make('path', {
+      d:pathFromData(t, yCtrl, sx, syBot),
+      fill:'none', stroke:'#0f9d58', 'stroke-width':5
+    }));
+  }
+
+  draw();
+})();
+</script>
+</body>
+</html>
