@@ -349,8 +349,43 @@
     svg.appendChild(make('text', {x:sx(0)-75, y:syTop(100)+10, 'font-size':28}, '100'));
 
     // annotation beharrungswert
-    svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-60, 'font-size':28}, 'Beharrungswert bei Ausfall'));
-    svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-20, 'font-size':28}, 'der Regeleinrichtung'));
+    //svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-60, 'font-size':28}, 'Beharrungswert bei Ausfall'));
+    //svg.appendChild(make('text', {x:sx(tmax*0.58), y:syTop(100)-20, 'font-size':28}, 'der Regeleinrichtung'));
+
+// annotation beharrungswert
+const xText = sx(tmax*0.58);
+
+// --- Zeile 1 ---
+svg.appendChild(make('text', {
+  x: xText,
+  y: syTop(100)-60,
+  'font-size': 28
+}, 'Beharrungswert bei Ausfall'));
+
+// --- Zeile 2 mit xₘ ---
+const textBeh = make('text', {
+  x: xText,
+  y: syTop(100)-20,
+  'font-size': 28
+});
+
+// normaler Text
+const beh1 = make('tspan', {}, 'der Regeleinrichtung ');
+
+// x
+const beh2 = make('tspan', {}, 'x');
+
+// tiefgestelltes m
+const beh3 = make('tspan', {
+  'baseline-shift': 'sub',
+  'font-size': 18
+}, 'm');
+
+textBeh.appendChild(beh1);
+textBeh.appendChild(beh2);
+textBeh.appendChild(beh3);
+
+svg.appendChild(textBeh);
 
     // bracket p_x
     const bx = sx(tmax*0.92);
